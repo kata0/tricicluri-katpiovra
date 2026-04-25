@@ -7,9 +7,84 @@
 // R2 pentru a servi imaginile statice.
 // =====================================================
 
+// =====================================================
+// Handler trimitere email prin Resend API
+// Necesita variabila de mediu RESEND_API_KEY in Cloudflare Pages
+// =====================================================
+async function handleContact(request, env) {
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Content-Type': 'application/json; charset=UTF-8',
+  };
+
+  try {
+    const data = await request.json();
+    const name    = (data.name    || '').trim();
+    const phone   = (data.phone   || '').trim();
+    const email   = (data.email   || '').trim();
+    const message = (data.message || '').trim();
+
+    if (!name || !phone || !message) {
+      return new Response(JSON.stringify({ ok: false, error: 'Campuri obligatorii lipsa.' }), { status: 400, headers: cors });
+    }
+
+    const apiKey = env.RESEND_API_KEY;
+    if (!apiKey) {
+      return new Response(JSON.stringify({ ok: false, error: 'Configuratie email lipsa pe server.' }), { status: 500, headers: cors });
+    }
+
+    const bodyText = [
+      'Cerere noua de oferta primita de pe tricicluri.katpiovra.net',
+      '',
+      'Nume:     ' + name,
+      'Telefon:  ' + phone,
+      'Email:    ' + (email || 'necompletat'),
+      '',
+      'Mesaj:',
+      message,
+    ].join('\n');
+
+    const resendResp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + apiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: 'Tricicluri Kat Piovra <noreply@tricicluri.katpiovra.net>',
+        to: ['office@ketshop.ro'],
+        reply_to: email || undefined,
+        subject: 'Cerere oferta triciclu – ' + name + ' (' + phone + ')',
+        text: bodyText,
+      }),
+    });
+
+    if (!resendResp.ok) {
+      const errText = await resendResp.text();
+      console.error('Resend error:', errText);
+      return new Response(JSON.stringify({ ok: false, error: 'Eroare la trimiterea emailului. Te rugam sa suni direct.' }), { status: 500, headers: cors });
+    }
+
+    return new Response(JSON.stringify({ ok: true }), { headers: cors });
+  } catch (err) {
+    console.error('Contact handler error:', err);
+    return new Response(JSON.stringify({ ok: false, error: 'Eroare server. Te rugam sa suni direct.' }), { status: 500, headers: cors });
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // Handler formular contact (POST /contact)
+    if (url.pathname === '/contact' && request.method === 'POST') {
+      return handleContact(request, env);
+    }
+
+    // Preflight CORS
+    if (url.pathname === '/contact' && request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
+    }
 
     // Pentru orice alt path (imagini, favicon etc.) servim din fisierele statice Pages
     if (url.pathname !== '/') {
@@ -866,9 +941,20 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
     });
   });
 
-  // ---- Contact form: mailto fallback ----
+  // ---- Contact form: trimitere prin /contact API ----
   var form     = document.getElementById('contact-form');
   var feedback = document.getElementById('form-feedback');
+
+  function showFeedback(msg, isError) {
+    feedback.style.display      = 'block';
+    feedback.style.background   = isError ? 'rgba(232,85,10,0.14)' : 'rgba(43,232,128,0.14)';
+    feedback.style.color        = isError ? '#ffaa80' : '#80ffb0';
+    feedback.style.border       = isError ? '1px solid rgba(232,85,10,0.3)' : '1px solid rgba(43,232,128,0.3)';
+    feedback.style.borderRadius = '8px';
+    feedback.style.padding      = '12px 16px';
+    feedback.textContent        = msg;
+  }
+
   if (form && feedback) {
     form.addEventListener('submit', function(e){
       e.preventDefault();
@@ -876,27 +962,38 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
       var phone = (document.getElementById('f-phone').value || '').trim();
       var email = (document.getElementById('f-email').value || '').trim();
       var msg   = (document.getElementById('f-msg').value   || '').trim();
+
       if (!name || !phone || !msg) {
-        feedback.style.display    = 'block';
-        feedback.style.background = 'rgba(232,85,10,0.14)';
-        feedback.style.color      = '#ffaa80';
-        feedback.style.border     = '1px solid rgba(232,85,10,0.3)';
-        feedback.style.borderRadius = '8px';
-        feedback.style.padding    = '12px 16px';
-        feedback.textContent      = 'Te rugam sa completezi numele, telefonul si mesajul.';
+        showFeedback('Te rugam sa completezi numele, telefonul si mesajul.', true);
         return;
       }
-      var subj = encodeURIComponent('Cerere oferta - Triciclu RDB XL-Klass4');
-      var body = encodeURIComponent('Nume: ' + name + '\nTelefon: ' + phone + (email ? '\nEmail: ' + email : '') + '\n\nMesaj:\n' + msg);
-      // REPLACE: adresa de email de destinatie
-      window.location.href = 'mailto:${EMAIL}?subject=' + subj + '&body=' + body;
-      feedback.style.display    = 'block';
-      feedback.style.background = 'rgba(43,128,232,0.14)';
-      feedback.style.color      = '#90c8ff';
-      feedback.style.border     = '1px solid rgba(43,128,232,0.3)';
-      feedback.style.borderRadius = '8px';
-      feedback.style.padding    = '12px 16px';
-      feedback.textContent      = 'Se deschide clientul de email. Daca nu functioneaza, suna direct sau scrie pe WhatsApp.';
+
+      var btn = form.querySelector('button[type="submit"]');
+      btn.disabled    = true;
+      btn.textContent = 'Se trimite...';
+      feedback.style.display = 'none';
+
+      fetch('/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, phone: phone, email: email, message: msg }),
+      })
+      .then(function(r){ return r.json(); })
+      .then(function(result){
+        if (result.ok) {
+          showFeedback('Mesaj trimis cu succes! Te vom contacta in curand.', false);
+          form.reset();
+        } else {
+          showFeedback(result.error || 'Eroare la trimitere. Te rugam sa suni direct.', true);
+        }
+      })
+      .catch(function(){
+        showFeedback('Eroare de retea. Te rugam sa suni direct sau pe WhatsApp.', true);
+      })
+      .finally(function(){
+        btn.disabled    = false;
+        btn.textContent = 'Trimite mesajul';
+      });
     });
   }
 
