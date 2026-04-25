@@ -11,11 +11,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
+    // Pentru orice alt path (imagini, favicon etc.) servim din fisierele statice Pages
     if (url.pathname !== '/') {
-      return new Response('Pagina nu a fost gasita.', {
-        status: 404,
-        headers: { 'Content-Type': 'text/plain; charset=UTF-8' }
-      });
+      if (env.ASSETS) return env.ASSETS.fetch(request);
+      return new Response('Not found', { status: 404 });
     }
 
     // =====================================================
