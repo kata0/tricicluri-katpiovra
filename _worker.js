@@ -450,7 +450,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
     <nav aria-label="Navigare principala">
       <div class="nav-links">
         <a href="#beneficii">Beneficii</a>
-        <a href="#utilizari">Utilizari</a>
         <a href="#specificatii">Specificatii</a>
         <a href="#cum-comanzi">Cum comanzi</a>
         <a href="#pret">Pret</a>
@@ -596,46 +595,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
   </div>
 </section>
 
-<!-- USE CASES -->
-<section id="utilizari" class="section use-cases">
-  <div class="container">
-    <span class="section-label" style="color:var(--orange)">Domenii de utilizare</span>
-    <h2 class="section-title">Util in activitate zilnica,<br>in mai multe sectoare</h2>
-    <p class="section-lead">RDB XL-Klass4 este ales de firme mici si mijlocii, fermieri, administratori de spatii si antreprenori care au nevoie de transport de marfa eficient si economic.</p>
-    <div class="cases-grid">
-      <article class="case-card">
-        <span class="case-icon" aria-hidden="true">&#128666;</span>
-        <h3>Livrari locale si curierat</h3>
-        <p>Transport de colete, bunuri si marfa in zona locala. Cost redus per livrare, fara permis, potrivit pentru rute scurte si repetitive.</p>
-      </article>
-      <article class="case-card">
-        <span class="case-icon" aria-hidden="true">&#127807;</span>
-        <h3>Ferme si gospodarii</h3>
-        <p>Transport de furaje, unelte, produse agricole si materiale. Ideal pe teren variat si in zone fara acces usor pentru vehicule mari.</p>
-      </article>
-      <article class="case-card">
-        <span class="case-icon" aria-hidden="true">&#127981;</span>
-        <h3>Depozite si hale industriale</h3>
-        <p>Transport intern de marfa, paleti sau echipamente intre zonele unui depozit. Reduce dependenta de stivuitoare pentru loturi mici.</p>
-      </article>
-      <article class="case-card">
-        <span class="case-icon" aria-hidden="true">&#128717;</span>
-        <h3>Piete, magazine si aprovizionare</h3>
-        <p>Transport zilnic de produse la standuri, puncte de vanzare sau magazine. Flexibil, silentios si cu cost de operare minim.</p>
-      </article>
-      <article class="case-card">
-        <span class="case-icon" aria-hidden="true">&#128230;</span>
-        <h3>Transport intern de marfa</h3>
-        <p>Campusuri de firme, parcuri logistice sau zone extinse unde transportul intern pe distante scurte se face frecvent si repetitiv.</p>
-      </article>
-      <article class="case-card">
-        <span class="case-icon" aria-hidden="true">&#127959;</span>
-        <h3>Administrare spatii si parcuri industriale</h3>
-        <p>Aprovizionare interna, colectare deseuri reciclabile, transport echipamente de intretinere in parcuri mari sau campusuri extinse.</p>
-      </article>
-    </div>
-  </div>
-</section>
 
 <!-- SPECS -->
 <section id="specificatii" class="section specs">
